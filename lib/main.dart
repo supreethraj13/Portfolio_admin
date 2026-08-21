@@ -410,6 +410,7 @@ class _ProjectEditorDialogState extends State<ProjectEditorDialog> {
   late final TextEditingController _id;
   late final Map<String, TextEditingController> _fields;
   bool _saving = false;
+  String? _error;
 
   @override
   void initState() {
@@ -448,7 +449,13 @@ class _ProjectEditorDialogState extends State<ProjectEditorDialog> {
     if (!(_formKey.currentState?.validate() ?? false)) {
       return;
     }
-    setState(() => _saving = true);
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    final documentId = _slug(_id.text).isEmpty
+        ? _slug(_text('title'))
+        : _slug(_id.text);
     final apkData = {
       'url': _text('apkUrl'),
       'version': _text('apkVersion'),
@@ -473,10 +480,22 @@ class _ProjectEditorDialogState extends State<ProjectEditorDialog> {
     try {
       await FirebaseFirestore.instance
           .collection('projects')
-          .doc(_slug(_id.text))
+          .doc(documentId)
           .set(payload, SetOptions(merge: true));
       if (mounted) {
         Navigator.pop(context);
+      }
+    } on FirebaseException catch (error) {
+      if (mounted) {
+        setState(() {
+          _error = '${error.code}: ${error.message ?? error.plugin}';
+        });
+      }
+    } catch (error) {
+      if (mounted) {
+        setState(() {
+          _error = error.toString();
+        });
       }
     } finally {
       if (mounted) {
@@ -501,9 +520,10 @@ class _ProjectEditorDialogState extends State<ProjectEditorDialog> {
                 TextFormField(
                   controller: _id,
                   enabled: widget.doc == null,
-                  decoration: const InputDecoration(labelText: 'Document ID'),
-                  validator: (value) =>
-                      _slug(value ?? '').isEmpty ? 'Enter a document ID' : null,
+                  decoration: const InputDecoration(
+                    labelText: 'Document ID',
+                    helperText: 'Leave blank to generate it from the title',
+                  ),
                 ),
                 const SizedBox(height: 12),
                 AdminTextField(controller: _fields['title']!, label: 'Title', required: true),
@@ -522,6 +542,15 @@ class _ProjectEditorDialogState extends State<ProjectEditorDialog> {
                 AdminTextField(controller: _fields['apkVersion']!, label: 'APK version'),
                 AdminTextField(controller: _fields['apkSize']!, label: 'APK size'),
                 AdminTextField(controller: _fields['apkDate']!, label: 'APK date'),
+                if (_error != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    _error!,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
