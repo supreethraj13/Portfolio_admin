@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 class ExperienceDraft {
   ExperienceDraft({
     this.companyName = '',
+    this.logoUrl = '',
     this.role = '',
     this.time = '',
     this.mode = '',
@@ -12,6 +13,7 @@ class ExperienceDraft {
   factory ExperienceDraft.fromMap(Map<dynamic, dynamic> data) {
     return ExperienceDraft(
       companyName: data['companyName']?.toString() ?? '',
+      logoUrl: data['logoUrl']?.toString() ?? '',
       role: data['role']?.toString() ?? '',
       time: data['time']?.toString() ?? '',
       mode: data['mode']?.toString() ?? '',
@@ -20,6 +22,7 @@ class ExperienceDraft {
   }
 
   String companyName;
+  String logoUrl;
   String role;
   String time;
   String mode;
@@ -27,6 +30,7 @@ class ExperienceDraft {
 
   Map<String, String> toMap() => {
     'companyName': companyName.trim(),
+    if (logoUrl.trim().isNotEmpty) 'logoUrl': logoUrl.trim(),
     'role': role.trim(),
     'time': time.trim(),
     'mode': mode.trim(),
@@ -171,6 +175,11 @@ class _ExperienceFields extends StatelessWidget {
                   (value) => experience.about = value,
                   required: true,
                   lines: 4,
+                ),
+                _field(
+                  'Company logo URL',
+                  experience.logoUrl,
+                  (value) => experience.logoUrl = value,
                 ),
                 Align(
                   alignment: AlignmentDirectional.centerEnd,
