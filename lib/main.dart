@@ -4,6 +4,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import 'experience_editor.dart';
 import 'firebase_options.dart';
 
 Future<void> main() async {
@@ -592,8 +593,8 @@ class _ProfilePageState extends State<ProfilePage> {
     'contactIntro': TextEditingController(),
     'skills': TextEditingController(),
     'aboutItems': TextEditingController(),
-    'experiences': TextEditingController(),
   };
+  final _experiences = <ExperienceDraft>[];
   bool _loaded = false;
   bool _saving = false;
 
@@ -616,7 +617,10 @@ class _ProfilePageState extends State<ProfilePage> {
     }
     _fields['skills']!.text = _joinList(data['skills']);
     _fields['aboutItems']!.text = _encodeAbout(data['aboutItems']);
-    _fields['experiences']!.text = _encodeExperiences(data['experiences']);
+    final experiences = data['experiences'];
+    if (experiences is Iterable) {
+      _experiences.addAll(experiences.whereType<Map>().map(ExperienceDraft.fromMap));
+    }
     _loaded = true;
   }
 
@@ -630,7 +634,7 @@ class _ProfilePageState extends State<ProfilePage> {
         key: _fields[key]!.text.trim(),
       'skills': _splitLines(_fields['skills']!.text),
       'aboutItems': _parseAbout(_fields['aboutItems']!.text),
-      'experiences': _parseExperiences(_fields['experiences']!.text),
+      'experiences': _experiences.map((experience) => experience.toMap()).toList(),
       'updatedAt': FieldValue.serverTimestamp(),
     };
     try {
@@ -671,29 +675,37 @@ class _ProfilePageState extends State<ProfilePage> {
           ),
           child: Form(
             key: _formKey,
-            child: ListView(
-              children: [
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 12,
-                  children: [
-                    SizedBox(width: 360, child: AdminTextField(controller: _fields['name']!, label: 'Name', required: true)),
-                    SizedBox(width: 360, child: AdminTextField(controller: _fields['role']!, label: 'Role', required: true)),
-                    SizedBox(width: 360, child: AdminTextField(controller: _fields['location']!, label: 'Location')),
-                    SizedBox(width: 360, child: AdminTextField(controller: _fields['email']!, label: 'Email')),
-                    SizedBox(width: 360, child: AdminTextField(controller: _fields['phone']!, label: 'Phone')),
-                    SizedBox(width: 360, child: AdminTextField(controller: _fields['resumeUrl']!, label: 'Resume URL')),
-                    SizedBox(width: 360, child: AdminTextField(controller: _fields['githubUrl']!, label: 'GitHub URL')),
-                    SizedBox(width: 360, child: AdminTextField(controller: _fields['linkedInUrl']!, label: 'LinkedIn URL')),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                AdminTextField(controller: _fields['summary']!, label: 'Summary', lines: 3),
-                AdminTextField(controller: _fields['contactIntro']!, label: 'Contact intro', lines: 2),
-                AdminTextField(controller: _fields['skills']!, label: 'Skills', lines: 8, helper: 'One skill per line'),
-                AdminTextField(controller: _fields['aboutItems']!, label: 'About items', lines: 8, helper: 'Use: Title | Body, one item per line'),
-                AdminTextField(controller: _fields['experiences']!, label: 'Experiences', lines: 10, helper: 'Use: Company | Role | Time | Mode | About, one item per line'),
-              ],
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 12,
+                    children: [
+                      SizedBox(width: 360, child: AdminTextField(controller: _fields['name']!, label: 'Name', required: true)),
+                      SizedBox(width: 360, child: AdminTextField(controller: _fields['role']!, label: 'Role', required: true)),
+                      SizedBox(width: 360, child: AdminTextField(controller: _fields['location']!, label: 'Location')),
+                      SizedBox(width: 360, child: AdminTextField(controller: _fields['email']!, label: 'Email')),
+                      SizedBox(width: 360, child: AdminTextField(controller: _fields['phone']!, label: 'Phone')),
+                      SizedBox(width: 360, child: AdminTextField(controller: _fields['resumeUrl']!, label: 'Resume URL')),
+                      SizedBox(width: 360, child: AdminTextField(controller: _fields['githubUrl']!, label: 'GitHub URL')),
+                      SizedBox(width: 360, child: AdminTextField(controller: _fields['linkedInUrl']!, label: 'LinkedIn URL')),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  AdminTextField(controller: _fields['summary']!, label: 'Summary', lines: 3),
+                  AdminTextField(controller: _fields['contactIntro']!, label: 'Contact intro', lines: 2),
+                  AdminTextField(controller: _fields['skills']!, label: 'Skills', lines: 8, helper: 'One skill per line'),
+                  AdminTextField(controller: _fields['aboutItems']!, label: 'About items', lines: 8, helper: 'Use: Title | Body, one item per line'),
+                  ExperienceEditor(
+                    experiences: _experiences,
+                    enabled: !_saving,
+                    onAdd: () => setState(() => _experiences.add(ExperienceDraft())),
+                    onRemove: (experience) => setState(() => _experiences.remove(experience)),
+                  ),
+                ],
+              ),
             ),
           ),
         );
@@ -908,39 +920,5 @@ List<Map<String, String>> _parseAbout(String value) {
       return null;
     }
     return {'title': parts[0], 'body': parts.sublist(1).join('|').trim()};
-  }).whereType<Map<String, String>>().toList();
-}
-
-String _encodeExperiences(Object? value) {
-  if (value is! Iterable) {
-    return '';
-  }
-  return value
-      .whereType<Map>()
-      .map(
-        (item) => [
-          _asText(item['companyName']),
-          _asText(item['role']),
-          _asText(item['time']),
-          _asText(item['mode']),
-          _asText(item['about']),
-        ].join(' | '),
-      )
-      .join('\n');
-}
-
-List<Map<String, String>> _parseExperiences(String value) {
-  return value.split('\n').map((line) {
-    final parts = line.split('|').map((part) => part.trim()).toList();
-    if (parts.length < 5 || parts[0].isEmpty || parts[1].isEmpty || parts.sublist(4).join('|').trim().isEmpty) {
-      return null;
-    }
-    return {
-      'companyName': parts[0],
-      'role': parts[1],
-      'time': parts[2],
-      'mode': parts[3],
-      'about': parts.sublist(4).join('|').trim(),
-    };
   }).whereType<Map<String, String>>().toList();
 }
