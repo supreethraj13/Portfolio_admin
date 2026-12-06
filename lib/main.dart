@@ -591,6 +591,7 @@ class _ProfilePageState extends State<ProfilePage> {
     'githubUrl': TextEditingController(),
     'linkedInUrl': TextEditingController(),
     'contactIntro': TextEditingController(),
+    'aboutIntro': TextEditingController(),
     'skills': TextEditingController(),
     'aboutItems': TextEditingController(),
   };
@@ -615,6 +616,10 @@ class _ProfilePageState extends State<ProfilePage> {
     for (final key in ['name', 'role', 'summary', 'location', 'email', 'phone', 'resumeUrl', 'githubUrl', 'linkedInUrl', 'contactIntro']) {
       _fields[key]!.text = _asText(data[key]);
     }
+    _fields['aboutIntro']!.text = _asText(
+      data['aboutIntro'],
+      'I’m pursuing a BE in Information Science. I’ve mentored students in Flutter and contributed to TechHub and GLUG workshops and ideathons.',
+    );
     _fields['skills']!.text = _joinList(data['skills']);
     _fields['aboutItems']!.text = _encodeAbout(data['aboutItems']);
     final experiences = data['experiences'];
@@ -632,6 +637,7 @@ class _ProfilePageState extends State<ProfilePage> {
     final payload = {
       for (final key in ['name', 'role', 'summary', 'location', 'email', 'phone', 'resumeUrl', 'githubUrl', 'linkedInUrl', 'contactIntro'])
         key: _fields[key]!.text.trim(),
+      'aboutIntro': _fields['aboutIntro']!.text.trim(),
       'skills': _splitLines(_fields['skills']!.text),
       'aboutItems': _parseAbout(_fields['aboutItems']!.text),
       'experiences': _experiences.map((experience) => experience.toMap()).toList(),
@@ -697,6 +703,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   AdminTextField(controller: _fields['summary']!, label: 'Summary', lines: 3),
                   AdminTextField(controller: _fields['contactIntro']!, label: 'Contact intro', lines: 2),
                   AdminTextField(controller: _fields['skills']!, label: 'Skills', lines: 8, helper: 'One skill per line'),
+                  AdminTextField(controller: _fields['aboutIntro']!, label: 'About introduction', lines: 4),
                   AdminTextField(controller: _fields['aboutItems']!, label: 'About items', lines: 8, helper: 'Use: Title | Body, one item per line'),
                   ExperienceEditor(
                     experiences: _experiences,
